@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>To- Do list</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!--left column-->
+        <div class="left_column">
+            <!-- motivational qoute box-->
+             <div class="thought_box">
+                <h2> Daily Thought</h2>
+                <p id="thought"> Stay consistent. Small steps everyday lead to big results. </p>
+             </div>
+    <div class="todo_container">
+        <h1>My To Do List</h1>
+
+        <div class="input_section">
+            <input type="text"  id=taskInput  placeholder="enter a new task">
+            <button id="addTaskBtn">add</button>
+        </div>
+        <div class="checkbox"> 
+        <ul class="task_list" id="tasklist">
+        </ul>
+        </div>
+    </div>
+    </div>
+    <!-- right column-->
+    <div class="right_column">
+     <h2> Calendar</h2>
+     <div id="calendar" class="calendar_box">
+        <div class="calendar_header">
+           <button id="prevMonth">⬅️</button>
+           <span id="monthYear"></span>
+           <button id="nextMonth">➡️</button>
+        </div>
+        <div class="calendar_days">
+            <div>SUN</div>
+            <div>MON</div>
+            <div>TUE</div>
+            <div>WED</div>
+            <div>THU</div>
+            <div>FRI</div>
+            <div>SAT</div>
+        </div>
+        <div class="calendar_dates">
+        </div>
+     </div>
+    <div class="notes_container">
+        <h2>Notes</h2>
+        <textarea id="notesArea" placeholder="write your notes here...."></textarea>
+    </div>
+    </div>
+</div>
+
+
+<script>
+
+
+//==================== TO DO LIST ==========================
+
+
+const thoughts = [
+    "Stay consistent. Small steps every day lead to big results.",
+    "Believe in yourself and all that you are.",
+    "Focus on progress, not perfection.",
+    "Every day is a second chance.",
+    "Dream big, work hard, stay humble.",
+    "Your limitation—it’s only your imagination.",
+    "Push yourself, because no one else is going to do it for you.",
+    "Success doesn’t just find you. You have to go out and get it.",
+    "Don’t stop when you’re tired. Stop when you’re done.",
+    "The harder you work for something, the greater you’ll feel when you achieve it.",
+    "Little things make big days.",
+    "Do something today that your future self will thank you for.",
+    "Don’t wait for opportunity. Create it.",
+    "Sometimes we’re tested not to show our weaknesses, but to discover our strengths.",
+    "It’s going to be hard, but hard does not mean impossible.",
+    "Great things never come from comfort zones.",
+    "Wake up with determination. Go to bed with satisfaction.",
+    "Don’t watch the clock; do what it does. Keep going.",
+    "Success is the sum of small efforts repeated day in and day out.",
+    "Do what you can with what you have, where you are."
+];
+ 
+function setDailyThought() {
+     const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+    let saved = JSON.parse(localStorage.getItem("dailyThought")) || {};
+
+    if (saved.date === today) {
+        document.getElementById("thought").textContent = saved.text;
+    } else {
+        const randomIndex = Math.floor(Math.random() * thoughts.length);
+        const newThought = thoughts[randomIndex];
+        document.getElementById("thought").textContent = newThought;
+        localStorage.setItem("dailyThought", JSON.stringify({date: today, text: newThought}));
+    }
+
+     const now = new Date();
+    const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1, // next day
+        0, 0, 0, 0
+    );
+    const timeToMidnight = midnight.getTime() - now.getTime();
+
+    setTimeout(setDailyThought, timeToMidnight);
+}
+
+const taskInput = document.getElementById("taskInput");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const tasklist = document.getElementById("tasklist");
+
+// load tasks when the page refreshes
+
+window.onload = () => {
+    setDailyThought(); 
+    loadTasks();
+    loadNotes();
+    renderCalendar(currentMonth,currentYear);
+};
+
+addTaskBtn.addEventListener("click",() => {
+    if (taskInput.value.trim() ==="") return;
+
+    addTask(taskInput.value.trim());
+    saveTasks();
+    taskInput.value ="";
+});
+
+taskInput.addEventListener("keypress",(e) => {
+    if (e.key === "Enter") {
+        if (taskInput.value.trim() === "") return;
+
+        addTask(taskInput.value.trim());
+        saveTasks();
+        taskInput.value = "";
+    }
+});
+
+function addTask(taskText,completed = false) {
+    const li =document.createElement("li");
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = completed;
+
+    const span = document.createElement("span");
+    span.textContent = taskText;
+    span.style.marginLeft = "10px";
+
+    checkbox.addEventListener("change",() => {
+    saveTasks();   
+    });
+
+const deletetbtn = document.createElement("button");
+deletetbtn.textContent ="❌";
+deletetbtn.style.marginLeft = "10px";
+deletetbtn.addEventListener("click",() => {
+    li.remove();
+    saveTasks();
+});
+
+li.appendChild(checkbox);
+li.appendChild(span);
+li.appendChild(deletetbtn);
+
+tasklist.appendChild(li);
+
+}
+
+function saveTasks() {
+    const tasks = [];
+    document.querySelectorAll("#tasklist li").forEach(li => {
+        const checkbox = li.querySelector("input");
+        const text = li.querySelector("span").textContent;
+        tasks.push({text,completed: checkbox.checked});
+    });
+    localStorage.setItem("tasks",JSON.stringify(tasks));
+}
+
+function loadTasks() {
+
+    const tasklist = document.getElementById("tasklist");
+    tasklist.innerHTML = "";
+
+    let tasks = JSON.parse(localStorage.getItem("tasks"));
+ 
+    if (!tasks || tasks.length === 0) {
+        tasks = [
+            {text:"Learn JS",completed:false},
+            {text:"Practice HTML & CSS",completed:false},
+            {text:"Study for midsem",completed:false},
+            {text:"Complete project",completed:false},
+        ];
+        localStorage.setItem("tasks",JSON.stringify(tasks));
+    }
+
+    tasks.forEach(task => addTask(task.text,task.completed));
+}
+   
+//=====================NOTES==========================
+
+const notesArea = document.getElementById("notesArea");
+
+notesArea.addEventListener("input",() => {
+    localStorage.setItem("notes",notesArea.value);
+});
+
+function loadNotes() {
+    notesArea.value = localStorage.getItem("notes") || "";
+}
+
+
+// ==========================CALENDAR====================================
+
+
+let today = new Date();
+let currentMonth = today.getMonth();
+let currentYear = today.getFullYear();
+
+function renderCalendar (month,year) {
+    const monthNames = [
+        "January","February","March","April","May","June","July","August","September","October","November","December"
+    ];
+
+    document.getElementById("monthYear").textContent = `${monthNames[month]} ${year}`;
+ 
+
+     const datesGrid = document.querySelector(".calendar_dates");
+     datesGrid.innerHTML = "";
+
+     let firstDay = new Date(year,month).getDay();
+     let daysInMonth = new Date(year,month +1,0).getDate();
+
+    for (let i = 0;i < firstDay; i++) {
+        const emptyDiv = document.createElement("div");
+        datesGrid.appendChild(emptyDiv);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dateDiv = document.createElement("div");
+        dateDiv.textContent = d;
+
+    if (d === today.getDate() && month === today.getMonth() && year === today.getFullYear()) {
+            dateDiv.classList.add("today");
+        }
+
+        datesGrid.appendChild(dateDiv);
+    }
+}
+
+   document.getElementById("prevMonth").addEventListener("click", () => {
+    currentMonth--;
+    if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+    }
+    renderCalendar(currentMonth, currentYear);
+});
+
+document.getElementById("nextMonth").addEventListener("click", () => {
+    currentMonth++;
+    if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+    }
+    renderCalendar(currentMonth, currentYear);
+});
+
+   
+
+// 🔹 Auto-refresh at midnight
+function scheduleMidnightUpdate() {
+    const now = new Date();
+    const midnight = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + 1, // next day
+        0, 0, 0, 0
+    );
+
+    const timeToMidnight = midnight.getTime() - now.getTime();
+
+    setTimeout(() => {
+        today = new Date(); // update today's date
+        currentMonth = today.getMonth();
+        currentYear = today.getFullYear();
+        renderCalendar(currentMonth, currentYear);
+
+        scheduleMidnightUpdate(); // re-schedule for next midnight
+    }, timeToMidnight);
+}
+
+scheduleMidnightUpdate();
+
+</script>
+</body>
+</html>
